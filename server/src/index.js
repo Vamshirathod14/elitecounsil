@@ -20,9 +20,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/student', studentRoutes);
 
-// In production (e.g. Render), serve the built React app from the same service.
+// Serve the built React app whenever client/dist exists (local build or Render deploy).
 const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
-if (process.env.NODE_ENV === 'production' && fs.existsSync(clientDist)) {
+if (fs.existsSync(clientDist)) {
   app.use(express.static(clientDist));
   app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(clientDist, 'index.html')));
 }
