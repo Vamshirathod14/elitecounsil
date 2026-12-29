@@ -1,0 +1,26 @@
+{
+  "name": "elite-ielts-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon src/index.js",
+    "start": "node src/index.js",
+    "seed": "node src/seed-full-test1.js",
+    "seed:p1": "node src/seed-passage1.js",
+    "seed:p12": "node src/seed-passages1-2.js",
+    "seed:demo": "node src/seed.js",
+    "test:workflow": "node scripts/workflow-test.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.9.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}

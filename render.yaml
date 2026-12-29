@@ -1,0 +1,20 @@
+# Render Blueprint — The Elite Council of Experts · IELTS Academic Reading
+# Deploys the Express API and the built React app as a single Web Service.
+services:
+  - type: web
+    name: elite-ielts-reading
+    runtime: node
+    rootDir: .
+    plan: free
+    buildCommand: npm install && npm --prefix server install && npm --prefix client install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true

@@ -1,0 +1,17 @@
+{
+  "name": "elite-ielts-reading",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Elite Council of Experts — IELTS Academic Reading Examination Platform",
+  "scripts": {
+    "dev": "concurrently -k -n SERVER,CLIENT -c blue,yellow \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "seed": "npm --prefix server run seed",
+    "build": "npm --prefix client run build",
+    "start": "npm --prefix server run start"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
