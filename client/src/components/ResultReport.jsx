@@ -217,7 +217,11 @@ export default function ResultReport({ report }) {
                     </div>
                     <div className="rounded-md border border-emerald-200 bg-emerald-50/50 px-3 py-2">
                       <span className="font-semibold uppercase tracking-wide text-[10px] text-muted">Correct answer</span>
-                      <p className="font-semibold text-emerald-800 mt-0.5">{r.correctAnswer.join(' or ')}</p>
+                      <p className="font-semibold text-emerald-800 mt-0.5">
+                        {r.groupAnswerSet?.length > 1
+                          ? `${r.groupAnswerSet.join(' & ')} (across the paired boxes, in either order)`
+                          : r.correctAnswer.join(' or ')}
+                      </p>
                       {r.acceptedAnswers?.length > 0 && (
                         <p className="text-[11px] text-emerald-700/80 mt-0.5">Also accepted: {r.acceptedAnswers.join(', ')}</p>
                       )}

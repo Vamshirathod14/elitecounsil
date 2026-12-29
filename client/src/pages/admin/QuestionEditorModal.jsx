@@ -17,6 +17,7 @@ function blankItem(passageNumber, groupId) {
     options: [],
     correctAnswers: [],
     acceptedAnswers: [],
+    groupAnswerSet: [],
     caseSensitive: false,
     explanation: '',
   };
@@ -60,6 +61,7 @@ export default function QuestionEditorModal({
           prompt: q.prompt || '',
           correctAnswers: q.correctAnswers ? [...q.correctAnswers] : [],
           acceptedAnswers: q.acceptedAnswers ? [...q.acceptedAnswers] : [],
+          groupAnswerSet: q.groupAnswerSet ? [...q.groupAnswerSet] : [],
           caseSensitive: Boolean(q.caseSensitive),
           explanation: q.explanation || '',
         }))
@@ -74,6 +76,8 @@ export default function QuestionEditorModal({
   }, [open, editing, passageNumber]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const format = answerFormatFor(type);
+  const isTwoLetter = type === 'Multiple Choice (Two Letters)';
+  const pickMultiple = format === 'multiple' || isTwoLetter;
   const isFixed = Boolean(FIXED_OPTIONS[type]);
   const activeOptions = isFixed
     ? FIXED_OPTIONS[type].map((label) => ({ label, text: label }))
@@ -101,7 +105,7 @@ export default function QuestionEditorModal({
 
   const toggleCorrect = (index, label) => {
     const item = items[index];
-    if (format === 'multiple') {
+    if (pickMultiple) {
       const current = item.correctAnswers || [];
       updateItem(index, {
         correctAnswers: current.includes(label)
@@ -122,6 +126,13 @@ export default function QuestionEditorModal({
   const save = () => {
     setError('');
     const groupId = items.length > 1 ? `grp-${uid()}` : initialQuestions[0]?.groupId || '';
+    const pairSet = isTwoLetter
+      ? [...new Set(items.flatMap((it) => (it.correctAnswers || []).map((v) => String(v).trim()).filter(Boolean)))].sort()
+      : [];
+    if (isTwoLetter && pairSet.length !== 2) {
+      setError('Select exactly TWO correct letters across the paired boxes (in any order).');
+      return;
+    }
     for (let i = 0; i < items.length; i += 1) {
       const it = items[i];
       if (!it.prompt.trim() && !context.trim()) {
@@ -132,11 +143,11 @@ export default function QuestionEditorModal({
         setError('Provide at least two answer options.');
         return;
       }
-      if (!it.correctAnswers || it.correctAnswers.length === 0 || it.correctAnswers.every((v) => !String(v).trim())) {
+      if (!isTwoLetter && (!it.correctAnswers || it.correctAnswers.length === 0 || it.correctAnswers.every((v) => !String(v).trim()))) {
         setError(`Item ${i + 1}: define the correct answer.`);
         return;
       }
-      if (format === 'single' && it.correctAnswers.length !== 1) {
+      if (format === 'single' && !isTwoLetter && it.correctAnswers.length !== 1) {
         setError(`Item ${i + 1}: choose exactly one correct answer.`);
         return;
       }
@@ -152,7 +163,8 @@ export default function QuestionEditorModal({
       options: SINGLE_SELECT.includes(type) || MULTI_SELECT.includes(type)
         ? activeOptions.map((o) => ({ label: o.label.trim(), text: o.text.trim() }))
         : [],
-      correctAnswers: it.correctAnswers.map((v) => String(v).trim()),
+      correctAnswers: isTwoLetter ? pairSet : it.correctAnswers.map((v) => String(v).trim()),
+      groupAnswerSet: isTwoLetter ? pairSet : [],
       acceptedAnswers: (it.acceptedAnswers || []).map((v) => String(v).trim()).filter(Boolean),
       caseSensitive: Boolean(it.caseSensitive),
       explanation: it.explanation.trim(),
@@ -335,7 +347,7 @@ export default function QuestionEditorModal({
                 ) : (
                   <div>
                     <label className="field-label">
-                      Correct Answer{format === 'multiple' ? 's (select all correct)' : ''}
+                      Correct Answer{isTwoLetter ? 's (select the TWO letters for the pair, in any order)' : format === 'multiple' ? 's (select all correct)' : ''}
                     </label>
                     <div className="flex flex-wrap gap-2">
                       {activeOptions.map((opt) => {

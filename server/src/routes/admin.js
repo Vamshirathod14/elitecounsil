@@ -313,6 +313,8 @@ export async function buildResultReport(attemptId) {
         options: q.options,
         answerFormat: q.answerFormat,
         studentAnswer: answer,
+        groupId: q.groupId || '',
+        groupAnswerSet: key?.groupAnswerSet || [],
         correctAnswer: key?.correctAnswers || [],
         acceptedAnswers: key?.acceptedAnswers || [],
         explanation: key?.explanation || '',

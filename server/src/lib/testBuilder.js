@@ -59,12 +59,19 @@ export function validateTestPayload(payload, { strict = false } = {}) {
       ? q.correctAnswers.map(cleanString).filter(Boolean)
       : [];
     if (correct.length === 0) errors.push(`${label} requires a correct answer in the answer key.`);
-    if (format === 'single' && correct.length !== 1) {
+    const groupAnswerSet = Array.isArray(q.groupAnswerSet)
+      ? q.groupAnswerSet.map(cleanString).filter(Boolean)
+      : [];
+    const isTwoLetterPair = q.type === 'Multiple Choice (Two Letters)' || groupAnswerSet.length > 1;
+    if (format === 'single' && correct.length !== 1 && !isTwoLetterPair) {
       errors.push(`${label} must define exactly one correct answer.`);
+    }
+    if (isTwoLetterPair && groupAnswerSet.length < 2) {
+      errors.push(`${label} requires a shared answer set of at least two letters for its group.`);
     }
     if (needsOptions) {
       const labels = options.map((o) => o.label);
-      for (const ans of correct) {
+      for (const ans of [...correct, ...groupAnswerSet]) {
         if (!labels.includes(ans)) errors.push(`${label} correct answer "${ans}" is not one of its options.`);
       }
     }
@@ -102,6 +109,7 @@ export async function replaceTestContent(testId, payload) {
           .map((o) => ({ label: cleanString(o.label), text: cleanString(o.text) }))
           .filter((o) => o.label),
     caseSensitive: Boolean(q.caseSensitive),
+    groupAnswerSet: (q.groupAnswerSet || []).map(cleanString).filter(Boolean),
     correctAnswers: (q.correctAnswers || []).map(cleanString).filter(Boolean),
     acceptedAnswers: (q.acceptedAnswers || []).map(cleanString).filter(Boolean),
     explanation: cleanString(q.explanation),
@@ -157,6 +165,8 @@ export async function replaceTestContent(testId, payload) {
     passageId: passageByNumber.get(q.passageNumber)._id,
     questionId: questionByNumber.get(q.number)._id,
     number: q.number,
+    groupId: q.groupId,
+    groupAnswerSet: q.groupAnswerSet,
     correctAnswers: q.correctAnswers,
     acceptedAnswers: q.acceptedAnswers,
     caseSensitive: q.caseSensitive,
@@ -204,6 +214,7 @@ export async function loadBuilderPayload(testId) {
         caseSensitive: q.caseSensitive,
         correctAnswers: key?.correctAnswers || [],
         acceptedAnswers: key?.acceptedAnswers || [],
+        groupAnswerSet: key?.groupAnswerSet || [],
         explanation: key?.explanation || '',
       };
     }),

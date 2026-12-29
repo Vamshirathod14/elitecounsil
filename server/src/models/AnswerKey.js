@@ -11,6 +11,8 @@ const answerKeySchema = new mongoose.Schema(
       unique: true,
     },
     number: { type: Number, required: true },
+    groupId: { type: String, default: '' },
+    groupAnswerSet: { type: [String], default: [] },
     correctAnswers: { type: [String], required: true, default: [] },
     acceptedAnswers: { type: [String], default: [] },
     caseSensitive: { type: Boolean, default: false },

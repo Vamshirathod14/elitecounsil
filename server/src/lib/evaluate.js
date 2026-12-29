@@ -26,11 +26,11 @@ export function isAnswerCorrect(question, key, answer) {
 
   if (question.answerFormat === 'multiple') {
     if (!Array.isArray(answer)) return false;
-    const submitted = answer.map((v) => normalizeAnswer(v, caseSensitive));
+    const submitted = answer.map((v) => normalizeAnswer(v, caseSensitive)).sort();
     const isValidSet = (expected) =>
       expected.length === submitted.length &&
       submitted.length > 0 &&
-      expected.slice().sort().every((v, i) => v === submitted.slice().sort()[i]);
+      expected.slice().sort().every((v, i) => v === submitted[i]);
     return isValidSet(correct) || accepted.some((v) => isValidSet([v]));
   }
 
@@ -38,6 +38,23 @@ export function isAnswerCorrect(question, key, answer) {
   const candidate = normalizeAnswer(answer, caseSensitive);
   if (!candidate) return false;
   return [...correct, ...accepted].includes(candidate);
+}
+
+/**
+ * Evaluates "Choose TWO letters" groups (e.g. IELTS boxes 19 & 20).
+ * Each box holds one letter; the combined letters of the group must match the
+ * answer set exactly, in any order (B then D, or D then B).
+ */
+export function isGroupAnswerSetCorrect(groupKeys, answers, caseSensitive = false) {
+  const expected = new Set(
+    groupKeys
+      .flatMap((k) => (k.groupAnswerSet?.length > 1 ? k.groupAnswerSet : k.correctAnswers || []))
+      .map((v) => normalizeAnswer(v, caseSensitive))
+  );
+  const submitted = answers.map((a) => (isEmptyAnswer(a) ? null : normalizeAnswer(a, caseSensitive)));
+  if (submitted.some((v) => !v)) return false;
+  if (submitted.length !== expected.size || new Set(submitted).size !== submitted.length) return false;
+  return submitted.every((v) => expected.has(v));
 }
 
 /**
@@ -50,6 +67,28 @@ export async function evaluateAttempt(attempt, questions, status, terminationInf
   const responses = await StudentResponse.find({ attemptId: attempt._id }).lean();
   const responseByQuestion = new Map(responses.map((r) => [String(r.questionId), r]));
 
+  // Group-level evaluation for "Choose TWO letters" pairs — order-independent.
+  const pairGroups = new Map();
+  for (const question of questions) {
+    const key = keyByQuestion.get(String(question._id));
+    if (key?.groupId && key.groupAnswerSet?.length > 1) {
+      if (!pairGroups.has(key.groupId)) pairGroups.set(key.groupId, []);
+      pairGroups.get(key.groupId).push({ question, key });
+    }
+  }
+  const pairCorrectByQuestion = new Map();
+  for (const members of pairGroups.values()) {
+    const correct = isGroupAnswerSetCorrect(
+      members.map((m) => m.key),
+      members.map((m) => {
+        const r = responseByQuestion.get(String(m.question._id));
+        return r ? r.answer : '';
+      }),
+      Boolean(members[0]?.key?.caseSensitive)
+    );
+    for (const m of members) pairCorrectByQuestion.set(String(m.question._id), correct);
+  }
+
   let correctCount = 0;
   let incorrectCount = 0;
   let unansweredCount = 0;
@@ -58,7 +97,10 @@ export async function evaluateAttempt(attempt, questions, status, terminationInf
     const response = responseByQuestion.get(String(question._id));
     const key = keyByQuestion.get(String(question._id));
     const answer = response ? response.answer : '';
-    const correct = isAnswerCorrect(question, key, answer);
+    const qid = String(question._id);
+    const correct = pairCorrectByQuestion.has(qid)
+      ? pairCorrectByQuestion.get(qid)
+      : isAnswerCorrect(question, key, answer);
     const unanswered = isEmptyAnswer(answer);
 
     if (correct) correctCount += 1;

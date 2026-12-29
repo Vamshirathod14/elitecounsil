@@ -1,6 +1,7 @@
 export const QUESTION_TYPES = [
   'Multiple Choice (Single Answer)',
   'Multiple Choice (Multiple Answers)',
+  'Multiple Choice (Two Letters)',
   'True / False / Not Given',
   'Yes / No / Not Given',
   'Matching Headings',
@@ -23,6 +24,7 @@ export const FIXED_OPTION_TYPES = {
 
 export const SINGLE_SELECT_TYPES = [
   'Multiple Choice (Single Answer)',
+  'Multiple Choice (Two Letters)',
   'True / False / Not Given',
   'Yes / No / Not Given',
   'Matching Headings',
