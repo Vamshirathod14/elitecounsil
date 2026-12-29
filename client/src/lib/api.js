@@ -31,13 +31,20 @@ export async function api(path, { method = 'GET', body, headers = {} } = {}) {
   });
 
   let data = {};
+  let parsed = true;
   try {
     data = await res.json();
   } catch {
-    data = {};
+    parsed = false;
   }
   if (!res.ok) {
     throw new ApiError(data.error || `Request failed (${res.status})`, res.status, data.details);
+  }
+  if (!parsed || (data && typeof data === 'object' && !Object.keys(data).length)) {
+    throw new ApiError(
+      'Unable to reach the API. Check VITE_API_URL on the frontend host and rebuild.',
+      res.status
+    );
   }
   return data;
 }

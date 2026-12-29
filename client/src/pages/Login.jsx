@@ -30,6 +30,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       const loggedIn = await login(email, password, portal);
+      if (!loggedIn?.role) throw new Error('Invalid response from the server. Please try again.');
       navigate(loggedIn.role === 'admin' ? '/admin' : '/student', { replace: true });
     } catch (err) {
       setError(err.message);
